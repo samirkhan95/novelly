@@ -174,9 +174,6 @@ cp android/app/google-services.json.example android/app/google-services.json
 ```bash
 # Get dependencies
 flutter pub get
-
-# Run application with backend environment definition
-flutter run --dart-define=API_BASE_URL=https://novelly-master.onrender.com
 ```
 
 
