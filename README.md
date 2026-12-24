@@ -12,43 +12,118 @@
 
   <br />
 
-  [**📲 Download Latest Release APK**](https://github.com/samirkhan95/novelly/releases/latest)
+  [**📲 Download Latest Release APK**](https://github.com/samirkhan95/Novelly/releases/latest)
 
 </div>
 
 ---
 
-## 🌟 Overview
+## 🌟 Overview & Vision
 
-**Novelly** is a modern Flutter mobile ecosystem designed to connect readers, independent writers, book cover artists, and publishers into a unified digital platform. 
+**Novelly** is a modern Flutter mobile ecosystem designed to connect **readers**, **independent authors**, **book cover designers**, and **publishers** into a single cohesive platform. 
 
-Whether you are a reader looking to discover captivating stories, a writer looking for professional cover designers, or a publisher scouting new literary talent, Novelly bridges the gap with high-performance networking, interactive e-reading, real-time messaging, and custom commission workflows.
+In the traditional publishing industry, independent writers struggle to find vetted cover artists, readers face fragmented discovery channels, and publishers lack a centralized hub for scouting new manuscripts. Novelly bridges these gaps by combining e-reading capabilities, creative service marketplaces, real-time messaging, and publisher analytics into one application.
 
 ---
 
-## ✨ Key Features
+## ⚙️ How Novelly Works
 
-### 📖 Reader & Book Marketplace
-* **Dynamic Book Discovery**: Filter books by genres, authors, trending titles, and curated lists.
-* **In-App Sample Reader**: Read book samples with custom typography, page navigation, and reader themes.
-* **Offline Caching & Prefetching**: Smart background response caching (`ResponseCache` & `AppPrefetch`) for instant loading.
+Novelly operates across four distinct user roles, seamlessly linking their workflows:
 
-### 🎨 Cover Artist Marketplace
-* **Artist Directory & Portfolios**: Browse cover artists, view gallery previews, and examine artist ratings.
-* **Custom Commission System**: Interactive commission modal allowing authors to request custom book cover designs directly.
-* **Design Showcase**: Manage design submissions and review active artist commissions in real-time.
+```
+                  ┌─────────────────────────────────────────┐
+                  │                 NOVELLY                 │
+                  └────┬──────────────┬──────────────┬──────┘
+                       │              │              │
+        ┌──────────────┴──────┐ ┌─────┴──────┐ ┌─────┴──────────────┐
+        ▼                     ▼ ▼            ▼ ▼                    ▼
+ ┌──────────────┐     ┌──────────────┐ ┌──────────────┐    ┌─────────────────┐
+ │   READERS    │     │   WRITERS    │ │ COVER ARTISTS│    │   PUBLISHERS    │
+ └──────┬───────┘     └──────┬───────┘ └──────┬───────┘    └────────┬────────┘
+        │                    │                │                     │
+        ▼                    ▼                ▼                     ▼
+- Sample Reader       - Book Upload    - Portfolio Showcase  - Scouting Dashboard
+- Genre Discovery     - Hire Artists   - Accept Commissions  - Submissions Review
+- Offline Caching     - Direct Chat    - Direct Messaging    - Publisher Profile
+```
 
-### 🏢 Publisher Ecosystem
-* **Publisher Profiles**: Verified publisher directories showcasing publishing guidelines, open submissions, and featured titles.
-* **Publisher Dashboard**: Centralized dashboard for manuscript tracking, analytics, and author communications.
+### 1. Reader Discovery & E-Book Reading
+* **Smart Catalog & Search**: Readers can filter titles by category, author, price, and popularity with local search caching (`LocalSearchCache`).
+* **Interactive Sample Reader**: Custom text viewer (`SampleReader`) with adjustable typography, themes, and page navigation.
+* **Prefetching & Response Caching**: Background caching (`ResponseCache` & `AppPrefetch`) for instant loading without latency.
 
-### 💬 Real-Time Messaging & Social Networking
-* **Direct Messaging**: Dedicated real-time chat interface connecting authors, cover artists, and publishers.
-* **Writer Profiles**: Interactive author pages showing published works, biography, and social links.
+### 2. Cover Design & Commission System
+* **Artist Directory**: Cover designers present portfolios, sample artworks, pricing tiers, and turnaround times.
+* **Custom Commission Modal**: Authors request custom cover art directly using `CoverCommissionModal`, submitting book titles, synopses, reference images, and budgets.
+* **Status Tracking**: Artists and writers track active commissions through real-time state updates.
 
-### 🔐 Security & Theme Engine
-* **Firebase Authentication**: Secure authentication supporting Google Sign-In and local session restoration.
-* **Material 3 Dynamic Theme**: Reactive theme switching (Light / Paper / Dark modes) using `NovellyThemeController`.
+### 3. Publisher Scouting & Analytics
+* **Publisher Directory**: Authors explore verified publishing houses, submission criteria, and featured catalogs.
+* **Dashboard Analytics**: Publishers monitor author submissions, manuscript metrics, and talent inquiries via `PublisherDashboard`.
+
+### 4. Real-Time Communication & Social Hub
+* **Direct Messaging**: In-app real-time messaging system (`ChatService` & `DirectChatScreen`) allowing direct negotiation between writers, artists, and publishers.
+* **Unified Profile System**: Integrated social links (`LinkedProfile`), author bio pages, and portfolio showcases.
+
+---
+
+## 📊 Core Data Models & Schemas
+
+### 1. Book Model (`BookDetail`)
+Represents publication items in the catalog.
+```dart
+class BookDetail {
+  final String id;
+  final String title;
+  final String authorName;
+  final String synopsis;
+  final String? coverImageUrl;
+  final double rating;
+  final String category;
+  final String? sampleText;
+  final double? price;
+}
+```
+
+### 2. Cover Artist Model (`CoverArtist`)
+Defines cover designer profiles and marketplace listings.
+```dart
+class CoverArtist {
+  final String uid;
+  final String name;
+  final String bio;
+  final List<String> portfolioUrls;
+  final double rating;
+  final double startingPrice;
+  final String turnaroundTime;
+}
+```
+
+### 3. Chat & Message Model (`ChatModel`)
+Handles messaging state between users.
+```dart
+class ChatModel {
+  final String chatId;
+  final String senderId;
+  final String receiverId;
+  final String lastMessage;
+  final DateTime timestamp;
+  final bool isRead;
+}
+```
+
+### 4. Commission Model (`CoverCommission`)
+Tracks custom cover design orders.
+```dart
+class CoverCommission {
+  final String id;
+  final String writerUid;
+  final String artistUid;
+  final String bookTitle;
+  final String requirements;
+  final String status; // 'pending', 'accepted', 'completed'
+}
+```
 
 ---
 
@@ -56,87 +131,59 @@ Whether you are a reader looking to discover captivating stories, a writer looki
 
 ```
 lib/
-├── auth/                       # Firebase Auth, Login/Register screens, & Session restoration
-├── chat/                       # Real-time direct messaging, chat models, & services
-├── cover/                      # Cover artist directory, design forms, & commission modals
-├── dummy_data/                 # Mock datasets and repository fallbacks for previewing UI
-├── main_page/                  # Core navigation, discover screens, & book details
-├── publisher/                  # Publisher directory, dashboards, & publisher profiles
-├── reader/                     # Sample e-book reader widget with custom text formatting
-├── services/                   # Modular API layer (BookApi, ContentApi, ProfileApi, Prefetch, Cache)
-├── social/                     # Linked social profiles & profile selection widgets
-├── theme/                      # Dynamic Material 3 theme controller & color schemes
-├── widgets/                    # Reusable UI components, skeletons, & custom top bars
-├── firebase_options.dart       # Firebase platform configuration
-└── main.dart                   # Application entry point & theme initialization
+├── auth/                       # Firebase Authentication, Login, Register, & Session Restoration
+├── chat/                       # Real-Time Direct Messaging, Chat Models, & Chat Services
+├── cover/                      # Cover Artist Directory, Design Forms, & Commission Workflow Modals
+├── dummy_data/                 # UI Preview Repositories & Fallback Mock Data Tiers
+├── main_page/                  # Core Navigation Bar, Discovery Engine, & Book Detail Screens
+├── publisher/                  # Publisher Directory, Profile Pages, & Analytics Dashboards
+├── reader/                     # Custom Sample E-Book Reader Engine
+├── services/                   # Modular API Layer (BookApi, ContentApi, ProfileApi, Prefetch, Cache)
+├── social/                     # Linked Profiles, Social Widgets, & Profile Pickers
+├── theme/                      # Dynamic Material 3 NovellyThemeController & Color Palettes
+├── widgets/                    # Reusable UI Skeletons, Custom Top Bars, & Component Library
+├── firebase_options.dart       # Firebase Multi-Platform Config (Environment Injected)
+└── main.dart                   # App Entry Point & Theme Controller Listener
 ```
 
 ---
 
-## 💡 Code Highlights
+## 🔒 Security & Environment Configuration
 
-### 1. Reactive Theme Engine (`NovellyThemeController`)
-```dart
-class NovellyThemeController extends ValueNotifier<NovellyThemeData> {
-  NovellyThemeController._() : super(NovellyThemeData.light());
-  static final NovellyThemeController instance = NovellyThemeController._();
-
-  void toggleTheme() {
-    value = value.isDark ? NovellyThemeData.light() : NovellyThemeData.dark();
-  }
-}
-```
-
-### 2. Modular API Layer & Response Caching (`BookApi`)
-```dart
-class BookApi {
-  BookApi({http.Client? client, String? baseUrl})
-    : _client = client ?? http.Client(),
-      _baseUrl = baseUrl ?? const String.fromEnvironment('API_BASE_URL');
-
-  final http.Client _client;
-  final String _baseUrl;
-
-  Future<BookDetail> fetchBookDetail(String bookId) async {
-    final uri = _uri('/api/books/$bookId');
-    final response = await _client.get(uri, headers: await _headers());
-    // Parse response & update local cache
-    return BookDetail.fromJson(jsonDecode(response.body));
-  }
-}
-```
+To keep API keys and secrets safe:
+* **No hardcoded API keys** are committed to version control.
+* **Firebase Configuration**: Handled via `android/app/google-services.json` (git-ignored) or `--dart-define` parameters for Web builds.
+* **Backend Endpoint**: Configured at runtime via `--dart-define=API_BASE_URL=<URL>`.
 
 ---
 
-## 🚀 Getting Started Locally
+## 🚀 How to Setup and Run Locally
 
-### Prerequisites
-* [Flutter SDK](https://flutter.dev/docs/get-started/install) (`^3.11.5`)
-* [Dart SDK](https://dart.dev/get-started)
-* Android Studio / VS Code with Flutter extension
+### 1. Prerequisites
+* [Flutter SDK](https://flutter.dev) `^3.11.5`
+* [Dart SDK](https://dart.dev)
+* Android Studio / VS Code
 
-### Installation & Run
+### 2. Environment Setup
+Create `android/app/google-services.json` from the provided template:
+```bash
+cp android/app/google-services.json.example android/app/google-services.json
+```
+*(Replace `YOUR_FIREBASE_API_KEY_HERE` with your Firebase project credentials)*
 
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/samirkhan95/novelly.git
-   cd novelly
-   ```
+### 3. Installation & Run
+```bash
+# Get dependencies
+flutter pub get
 
-2. **Install dependencies:**
-   ```bash
-   flutter pub get
-   ```
+# Run application with backend environment definition
+flutter run --dart-define=API_BASE_URL=https://novelly-master.onrender.com
+```
 
-3. **Run the app (with API Base URL defined):**
-   ```bash
-   flutter run --dart-define=API_BASE_URL=https://novelly-master.onrender.com
-   ```
-
-4. **Build Release APK:**
-   ```bash
-   flutter build apk --release --dart-define=API_BASE_URL=https://novelly-master.onrender.com
-   ```
+### 4. Building Release APK
+```bash
+flutter build apk --release --dart-define=API_BASE_URL=https://novelly-master.onrender.com
+```
 
 ---
 
@@ -149,7 +196,7 @@ class BookApi {
 
 ---
 
-## 📄 License & Usage
+## 📄 License & Showcase Terms
 
-This project is licensed under the **Portfolio & Showcase License** — see the [LICENSE](LICENSE) file for details.  
-*Note: This repository is published for portfolio evaluation and educational demonstration. Unauthorized commercial distribution is strictly prohibited.*
+This project is released under the **Portfolio & Showcase License** — see the [LICENSE](LICENSE) file for details.  
+*Note: This repository is published for portfolio showcase and educational architecture review. Unauthorized commercial distribution is strictly prohibited.*
