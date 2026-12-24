@@ -3,6 +3,7 @@
 *.log
 *.pyc
 *.swp
+*.patch
 .DS_Store
 .atom/
 .build/
@@ -10,7 +11,8 @@
 .history
 .svn/
 .swiftpm/
-migrate_working_dir/
+.metadata
+.vscode/
 
 # IntelliJ related
 *.iml
@@ -18,14 +20,8 @@ migrate_working_dir/
 *.iws
 .idea/
 
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code which you may wish to be included in version control, so this line
-# is commented out by default.
-#.vscode/
-
 # Flutter/Dart/Pub related
 **/doc/api/
-**/ios/Flutter/.last_build_id
 .dart_tool/
 .flutter-plugins-dependencies
 .pub-cache/
@@ -33,21 +29,17 @@ migrate_working_dir/
 /build/
 /coverage/
 
-# Symbolication related
-app.*.symbols
+# Unwanted platform builds & backend code
+/backend/
+/ios/
+/macos/
+/linux/
+/windows/
+firebase.json
+firestore.rules
 
-# Obfuscation related
-app.*.map.json
-
-# Android Studio will place build artifacts here
+# Android secrets and build outputs
 /android/app/debug
 /android/app/profile
 /android/app/release
-
-# Backend secrets and dependencies
-/backend/.env
-/backend/.env.local
-/backend/node_modules/
-/backend/secrets/
-/backend/*service-account*.json
 android/app/google-services.json
