@@ -81,7 +81,6 @@ class BookDetail {
   final double rating;
   final String category;
   final String? sampleText;
-  final double? price;
 }
 ```
 
@@ -180,19 +179,6 @@ flutter pub get
 flutter run --dart-define=API_BASE_URL=https://novelly-master.onrender.com
 ```
 
-### 4. Building Release APK
-```bash
-flutter build apk --release --dart-define=API_BASE_URL=https://novelly-master.onrender.com
-```
-
----
-
-## 👨‍💻 Author Profile
-
-**Samir Khan**  
-*Full-Stack Mobile & Software Engineer*
-
-* **GitHub**: [@samirkhan95](https://github.com/samirkhan95)
 
 ---
 
