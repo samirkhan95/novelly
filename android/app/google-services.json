@@ -1,0 +1,76 @@
+{
+  "project_info": {
+    "project_number": "810781939721",
+    "project_id": "novelly-a8e35",
+    "storage_bucket": "novelly-a8e35.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:810781939721:android:606bbfe262bcce1d0740d8",
+        "android_client_info": {
+          "package_name": "com.example.novelly"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "810781939721-kg5kqejm2tf5p7q7qh8i1u865f54hi1e.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCcyjDyZJRJLfMqxQvzYpBngNIv5Z321kQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "810781939721-kg5kqejm2tf5p7q7qh8i1u865f54hi1e.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:810781939721:android:aa9e3c67acd479d20740d8",
+        "android_client_info": {
+          "package_name": "com.nahian.novelly"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "810781939721-f2ue5b3u62qsfikqq4t94rnaon2ld178.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.nahian.novelly",
+            "certificate_hash": "e0f710db16bbc830d8beff5cd85bdd934aa06735"
+          }
+        },
+        {
+          "client_id": "810781939721-kg5kqejm2tf5p7q7qh8i1u865f54hi1e.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCcyjDyZJRJLfMqxQvzYpBngNIv5Z321kQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "810781939721-kg5kqejm2tf5p7q7qh8i1u865f54hi1e.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
