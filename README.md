@@ -181,17 +181,6 @@ cp android/app/google-services.json.example android/app/google-services.json
 flutter pub get
 ```
 
----
-
-## 👨‍💻 Author Profile
-
-**Samir Khan**  
-*Full-Stack Mobile & Software Engineer*
-
-* **GitHub**: [@samirkhan95](https://github.com/samirkhan95)
-
----
-
 ## 📄 License & Showcase Terms
 
 This project is released under the **Portfolio & Showcase License** — see the [LICENSE](LICENSE) file for details.
