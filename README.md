@@ -180,7 +180,12 @@ cp android/app/google-services.json.example android/app/google-services.json
 ```bash
 flutter pub get
 ```
+Authored by:
 
+Samir - samirkhan11880@gmail.com
+Rifath - ahmedrifat531@gmail.com
+Nahian - nahian14189114@gmail.com
+```
 ## 📄 License & Showcase Terms
 
 This project is released under the **Portfolio & Showcase License** — see the [LICENSE](LICENSE) file for details.
