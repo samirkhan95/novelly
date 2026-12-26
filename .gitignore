@@ -1,0 +1,45 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+*.patch
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+.metadata
+.vscode/
+
+# IntelliJ related
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# Flutter/Dart/Pub related
+**/doc/api/
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+
+# Unwanted platform builds & backend code
+/backend/
+/ios/
+/macos/
+/linux/
+/windows/
+firebase.json
+firestore.rules
+
+# Android secrets and build outputs
+/android/app/debug
+/android/app/profile
+/android/app/release
+android/app/google-services.json

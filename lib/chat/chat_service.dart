@@ -1,0 +1,617 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:firebase_core/firebase_core.dart';
+import '../services/content_api.dart';
+
+import 'chat_model.dart';
+
+class ChatService extends ChangeNotifier {
+  ChatService({
+    Iterable<ChatConversation> conversations = const [],
+    Iterable<ChatMessage> messages = const [],
+    this.currentUserId = 'current-user',
+    this.persistToMongo = false,
+  }) {
+    for (final conversation in conversations) {
+      if (_conversations.containsKey(conversation.conversationId)) {
+        throw ArgumentError.value(
+          conversation.conversationId,
+          'conversations',
+          'Conversation IDs must be unique.',
+        );
+      }
+      _conversations[conversation.conversationId] = conversation;
+      _messages[conversation.conversationId] = [];
+    }
+
+    for (final message in messages) {
+      final conversationMessages = _messages[message.conversationId];
+      if (conversationMessages == null) {
+        throw ArgumentError.value(
+          message.conversationId,
+          'messages',
+          'Every message must belong to a supplied conversation.',
+        );
+      }
+      conversationMessages.add(message);
+    }
+
+    for (final conversationMessages in _messages.values) {
+      conversationMessages.sort(
+        (first, second) => first.sentAt.compareTo(second.sentAt),
+      );
+    }
+  }
+
+  final bool persistToMongo;
+
+  factory ChatService.demo() {
+    final now = DateTime.now();
+    const janeConversationId = 'demo-jane-austen';
+    const eleanorConversationId = 'demo-eleanor-hart';
+    const jamesConversationId = 'demo-james-okafor';
+
+    return ChatService(
+      conversations: [
+        ChatConversation(
+          conversationId: janeConversationId,
+          userId: 'jane-austen',
+          userName: 'Jane Austen',
+          isOnline: true,
+          lastMessagePreview: 'Oh, that is a lovely choice!',
+          lastMessageAt: now.subtract(const Duration(minutes: 2)),
+          unreadCount: 2,
+        ),
+        ChatConversation(
+          conversationId: eleanorConversationId,
+          userId: 'eleanor-hart',
+          userName: 'Eleanor Hart',
+          isOnline: true,
+          lastMessagePreview: 'I would love to hear what you think.',
+          lastMessageAt: now.subtract(const Duration(minutes: 18)),
+        ),
+        ChatConversation(
+          conversationId: jamesConversationId,
+          userId: 'james-okafor',
+          userName: 'James Okafor',
+          lastMessagePreview: 'Thanks for the recommendation!',
+          lastMessageAt: now.subtract(const Duration(days: 1, hours: 2)),
+        ),
+      ],
+      messages: [
+        ChatMessage(
+          messageId: 'demo-jane-1',
+          conversationId: janeConversationId,
+          senderId: 'jane-austen',
+          type: ChatMessageType.text,
+          text: 'Hello! I loved your review of Pride and Prejudice.',
+          sentAt: now.subtract(const Duration(minutes: 16)),
+        ),
+        ChatMessage(
+          messageId: 'demo-jane-2',
+          conversationId: janeConversationId,
+          senderId: 'current-user',
+          type: ChatMessageType.text,
+          text: 'Thank you so much! It is one of my all-time favorites.',
+          sentAt: now.subtract(const Duration(minutes: 14)),
+        ),
+        ChatMessage(
+          messageId: 'demo-jane-3',
+          conversationId: janeConversationId,
+          senderId: 'jane-austen',
+          type: ChatMessageType.text,
+          text: 'Have you read Persuasion? I think you would love it too.',
+          sentAt: now.subtract(const Duration(minutes: 10)),
+        ),
+        ChatMessage(
+          messageId: 'demo-jane-4',
+          conversationId: janeConversationId,
+          senderId: 'current-user',
+          type: ChatMessageType.text,
+          text: 'Yes! Persuasion is absolutely wonderful.',
+          sentAt: now.subtract(const Duration(minutes: 8)),
+        ),
+        ChatMessage(
+          messageId: 'demo-jane-5',
+          conversationId: janeConversationId,
+          senderId: 'jane-austen',
+          type: ChatMessageType.text,
+          text: 'Oh, that is a lovely choice!',
+          sentAt: now.subtract(const Duration(minutes: 2)),
+        ),
+        ChatMessage(
+          messageId: 'demo-eleanor-1',
+          conversationId: eleanorConversationId,
+          senderId: 'current-user',
+          type: ChatMessageType.text,
+          text:
+              'I just finished The Quiet Meridian. The ending stayed with me.',
+          sentAt: now.subtract(const Duration(minutes: 24)),
+        ),
+        ChatMessage(
+          messageId: 'demo-eleanor-2',
+          conversationId: eleanorConversationId,
+          senderId: 'eleanor-hart',
+          type: ChatMessageType.text,
+          text: 'I would love to hear what you think.',
+          sentAt: now.subtract(const Duration(minutes: 18)),
+        ),
+        ChatMessage(
+          messageId: 'demo-james-1',
+          conversationId: jamesConversationId,
+          senderId: 'james-okafor',
+          type: ChatMessageType.text,
+          text: 'Do you have any science fiction recommendations?',
+          sentAt: now.subtract(const Duration(days: 1, hours: 3)),
+        ),
+        ChatMessage(
+          messageId: 'demo-james-2',
+          conversationId: jamesConversationId,
+          senderId: 'current-user',
+          type: ChatMessageType.text,
+          text: 'Try The Left Hand of Darkness. It is a favorite of mine.',
+          sentAt: now.subtract(const Duration(days: 1, hours: 2, minutes: 30)),
+        ),
+        ChatMessage(
+          messageId: 'demo-james-3',
+          conversationId: jamesConversationId,
+          senderId: 'james-okafor',
+          type: ChatMessageType.text,
+          text: 'Thanks for the recommendation!',
+          sentAt: now.subtract(const Duration(days: 1, hours: 2)),
+        ),
+      ],
+    );
+  }
+
+  static ChatService shared = ChatService(persistToMongo: true);
+
+  bool get usesMongo => persistToMongo && Firebase.apps.isNotEmpty;
+
+  String currentUserId;
+  final Map<String, ChatConversation> _conversations = {};
+  final Map<String, List<ChatMessage>> _messages = {};
+  int _messageSequence = 0;
+
+  Future<ChatConversation> ensureConversation({
+    required String currentUserId,
+    required String userId,
+    required String userName,
+    String? avatarPath,
+  }) async {
+    final conversation = getOrCreateConversation(
+      currentUserId: currentUserId,
+      userId: userId,
+      userName: userName,
+      avatarPath: avatarPath,
+    );
+    if (!usesMongo) return conversation;
+    final result = await ContentApi().post('/api/conversations', {
+      'recipientUid': userId,
+    });
+    if (result is! Map<String, dynamic> ||
+        result['id'] != conversation.conversationId) {
+      throw const ContentApiException(
+        'The backend returned an invalid conversation.',
+      );
+    }
+    return conversation;
+  }
+
+  Future<void> loadConversations() async {
+    if (!usesMongo) return;
+    final result = await ContentApi().get('/api/conversations');
+    if (result is! List) {
+      throw const ContentApiException(
+        'The backend returned an invalid conversation list.',
+      );
+    }
+    final conversations = result
+        .whereType<Map<String, dynamic>>()
+        .map((json) {
+          final lastMessageAt = json['lastMessageAt'];
+          final rawAvatar = json['avatarPath'] ?? json['profileImageUrl'];
+          final avatarPath =
+              rawAvatar is String && rawAvatar.trim().isNotEmpty
+                  ? rawAvatar.trim()
+                  : null;
+          return ChatConversation(
+            conversationId: json['id'] is String ? json['id'] as String : '',
+            userId: json['userId'] is String ? json['userId'] as String : '',
+            userName: json['userName'] is String
+                ? json['userName'] as String
+                : 'Novelly user',
+            avatarPath: avatarPath,
+            isOnline: json['isOnline'] == true,
+            lastMessagePreview: json['lastMessagePreview'] is String
+                ? json['lastMessagePreview'] as String
+                : null,
+            lastMessageAt: lastMessageAt is String
+                ? DateTime.tryParse(lastMessageAt)?.toLocal()
+                : null,
+          );
+        })
+        .where((item) => item.conversationId.isNotEmpty)
+        .toList();
+    _conversations
+      ..clear()
+      ..addEntries(
+        conversations.map((item) => MapEntry(item.conversationId, item)),
+      );
+    _messages
+      ..clear()
+      ..addEntries(
+        conversations.map((item) => MapEntry(item.conversationId, [])),
+      );
+    notifyListeners();
+  }
+
+  Future<void> loadMessages(String conversationId) async {
+    if (!usesMongo) return;
+    final result = await ContentApi().get(
+      '/api/conversations/${Uri.encodeComponent(conversationId)}/messages',
+    );
+    if (result is! List) {
+      throw const ContentApiException(
+        'The backend returned an invalid message list.',
+      );
+    }
+    final rawMessages = result.whereType<Map<String, dynamic>>().toList();
+    final hasExplicitSeenField = rawMessages.any(
+      (json) =>
+          json.containsKey('seen') ||
+          json.containsKey('seenAt') ||
+          json.containsKey('readAt') ||
+          json.containsKey('status'),
+    );
+    var found = rawMessages.map(_messageFromJson).toList()
+      ..sort((first, second) => first.sentAt.compareTo(second.sentAt));
+    if (!hasExplicitSeenField) {
+      DateTime? latestIncomingAt;
+      for (final msg in found) {
+        if (msg.senderId != currentUserId &&
+            (latestIncomingAt == null || msg.sentAt.isAfter(latestIncomingAt))) {
+          latestIncomingAt = msg.sentAt;
+        }
+      }
+      if (latestIncomingAt != null) {
+        found = found
+            .map(
+              (msg) =>
+                  msg.senderId == currentUserId &&
+                      msg.status != ChatMessageStatus.seen &&
+                      !msg.sentAt.isAfter(latestIncomingAt!)
+                  ? msg.copyWith(status: ChatMessageStatus.seen)
+                  : msg,
+            )
+            .toList();
+      }
+    }
+    _messages[conversationId] = found;
+    final conversation = _conversations[conversationId];
+    if (conversation != null && found.isNotEmpty) {
+      final last = found.last;
+      _conversations[conversationId] = conversation.copyWith(
+        lastMessagePreview: last.type == ChatMessageType.image
+            ? 'Photo'
+            : last.text,
+        lastMessageAt: last.sentAt,
+      );
+    }
+    notifyListeners();
+  }
+
+  Future<ChatMessage> sendTextMessageToMongo({
+    required String conversationId,
+    required String text,
+  }) async {
+    final trimmedText = text.trim();
+    if (trimmedText.isEmpty) {
+      throw ArgumentError.value(text, 'text', 'Message text cannot be empty.');
+    }
+    if (!usesMongo) {
+      return sendTextMessage(conversationId: conversationId, text: trimmedText);
+    }
+    final result = await ContentApi().post(
+      '/api/conversations/${Uri.encodeComponent(conversationId)}/messages',
+      {'text': trimmedText},
+    );
+    if (result is! Map<String, dynamic>) {
+      throw const ContentApiException(
+        'The backend returned an invalid message.',
+      );
+    }
+    return _addRemoteMessage(_messageFromJson(result));
+  }
+
+  Future<ChatMessage> sendImageMessageToMongo({
+    required String conversationId,
+    required Uint8List imageBytes,
+    required String contentType,
+  }) async {
+    if (!usesMongo) {
+      return sendImageMessage(
+        conversationId: conversationId,
+        imagePath: 'picked-image',
+      );
+    }
+    final result = await ContentApi().post(
+      '/api/conversations/${Uri.encodeComponent(conversationId)}/messages',
+      {
+        'imageBase64': base64Encode(imageBytes),
+        'imageBase64ContentType': contentType,
+      },
+    );
+    if (result is! Map<String, dynamic>) {
+      throw const ContentApiException(
+        'The backend returned an invalid message.',
+      );
+    }
+    return _addRemoteMessage(_messageFromJson(result));
+  }
+
+  ChatMessage _messageFromJson(Map<String, dynamic> json) {
+    final type = json['type'] == 'image'
+        ? ChatMessageType.image
+        : ChatMessageType.text;
+    final sentAt = json['sentAt'];
+    final conversationId = json['conversationId'] is String
+        ? json['conversationId'] as String
+        : '';
+    return ChatMessage(
+      messageId: json['id'] is String ? json['id'] as String : '',
+      conversationId: conversationId,
+      senderId: json['senderId'] is String ? json['senderId'] as String : '',
+      type: type,
+      text: json['text'] is String ? json['text'] as String : null,
+      imageBytes: json['imageBase64'] is String
+          ? base64Decode(json['imageBase64'] as String)
+          : null,
+      sentAt: sentAt is String
+          ? DateTime.tryParse(sentAt)?.toLocal() ?? DateTime.now()
+          : DateTime.now(),
+      status: _statusFromJson(json, conversationId),
+    );
+  }
+
+  ChatMessageStatus _statusFromJson(
+    Map<String, dynamic> json,
+    String conversationId,
+  ) {
+    final raw = json['status'];
+    if (raw == 'seen' ||
+        raw == 'read' ||
+        json['seen'] == true ||
+        json['seenAt'] != null ||
+        json['readAt'] != null) {
+      return ChatMessageStatus.seen;
+    }
+    if (raw == 'delivered' || json['deliveredAt'] != null) {
+      return ChatMessageStatus.delivered;
+    }
+    if (raw == 'sent') return ChatMessageStatus.sent;
+    final conv = _conversations[conversationId];
+    return (conv?.isOnline ?? false)
+        ? ChatMessageStatus.delivered
+        : ChatMessageStatus.sent;
+  }
+
+  ChatMessage _addRemoteMessage(ChatMessage message) {
+    final conversation = _conversationFor(message.conversationId);
+    _messages[message.conversationId]!.add(message);
+    _conversations[message.conversationId] = conversation.copyWith(
+      lastMessagePreview: message.type == ChatMessageType.image
+          ? 'Photo'
+          : message.text,
+      lastMessageAt: message.sentAt,
+      unreadCount: 0,
+    );
+    notifyListeners();
+    return message;
+  }
+
+  List<ChatConversation> get conversations {
+    final result = _conversations.values.toList()
+      ..sort((first, second) {
+        final firstTime = first.lastMessageAt;
+        final secondTime = second.lastMessageAt;
+        if (firstTime == null) return secondTime == null ? 0 : 1;
+        if (secondTime == null) return -1;
+        return secondTime.compareTo(firstTime);
+      });
+    return List.unmodifiable(result);
+  }
+
+  List<ChatMessage> messagesFor(String conversationId) {
+    final messages = _messages[conversationId];
+    if (messages == null) {
+      throw ArgumentError.value(
+        conversationId,
+        'conversationId',
+        'Conversation was not found.',
+      );
+    }
+    return List.unmodifiable(messages);
+  }
+
+  ChatConversation getOrCreateConversation({
+    required String currentUserId,
+    required String userId,
+    required String userName,
+    String? avatarPath,
+  }) {
+    final senderId = currentUserId.trim();
+    final recipientId = userId.trim();
+    if (senderId.isEmpty) {
+      throw ArgumentError.value(
+        currentUserId,
+        'currentUserId',
+        'Current user ID cannot be empty.',
+      );
+    }
+    if (recipientId.isEmpty) {
+      throw ArgumentError.value(
+        userId,
+        'userId',
+        'Recipient user ID cannot be empty.',
+      );
+    }
+    if (senderId == recipientId) {
+      throw ArgumentError.value(
+        userId,
+        'userId',
+        'Cannot start a conversation with the current user.',
+      );
+    }
+
+    this.currentUserId = senderId;
+    final participantIds = [senderId, recipientId]..sort();
+    final encodedPair = base64Url
+        .encode(utf8.encode(participantIds.join('\u0000')))
+        .replaceAll('=', '');
+    final conversationId = 'direct-$encodedPair';
+    final existing = _conversations[conversationId];
+    if (existing != null) {
+      if ((existing.avatarPath == null || existing.avatarPath!.trim().isEmpty) &&
+          avatarPath != null &&
+          avatarPath.trim().isNotEmpty) {
+        final updated = existing.copyWith(avatarPath: avatarPath.trim());
+        _conversations[conversationId] = updated;
+        notifyListeners();
+        return updated;
+      }
+      return existing;
+    }
+
+    final conversation = ChatConversation(
+      conversationId: conversationId,
+      userId: recipientId,
+      userName: userName,
+      avatarPath: avatarPath,
+    );
+    _conversations[conversationId] = conversation;
+    _messages[conversationId] = [];
+    notifyListeners();
+    return conversation;
+  }
+
+  void markAsRead(String conversationId) {
+    final conversation = _conversationFor(conversationId);
+    if (conversation.unreadCount == 0) return;
+    _conversations[conversationId] = conversation.copyWith(unreadCount: 0);
+    notifyListeners();
+  }
+
+  ChatMessage sendTextMessage({
+    required String conversationId,
+    required String text,
+  }) {
+    final trimmedText = text.trim();
+    if (trimmedText.isEmpty) {
+      throw ArgumentError.value(text, 'text', 'Message text cannot be empty.');
+    }
+    return _addMessage(
+      conversationId: conversationId,
+      type: ChatMessageType.text,
+      text: trimmedText,
+    );
+  }
+
+  ChatMessage sendImageMessage({
+    required String conversationId,
+    required String imagePath,
+  }) {
+    if (imagePath.trim().isEmpty) {
+      throw ArgumentError.value(
+        imagePath,
+        'imagePath',
+        'Image path cannot be empty.',
+      );
+    }
+    return _addMessage(
+      conversationId: conversationId,
+      type: ChatMessageType.image,
+      imagePath: imagePath,
+    );
+  }
+
+  ChatConversation? findConversation(String conversationId) =>
+      _conversations[conversationId];
+
+  /// Refreshes the peer's online status and (if missing) profile picture.
+  Future<void> refreshPeerProfile(String conversationId) async {
+    if (!usesMongo) return;
+    final conversation = _conversations[conversationId];
+    if (conversation == null || conversation.userId.trim().isEmpty) return;
+    try {
+      final profile = await ContentApi().get(
+        '/api/profiles/${Uri.encodeComponent(conversation.userId)}',
+      );
+      if (profile is! Map<String, dynamic>) return;
+      final pub = profile['publisherProfile'];
+      final rawUrl = profile['profileImageUrl'] ??
+          (pub is Map<String, dynamic> ? pub['imageUrl'] : null);
+      final current = _conversations[conversationId];
+      if (current == null) return;
+      final nextAvatar =
+          (current.avatarPath == null || current.avatarPath!.trim().isEmpty) &&
+                  rawUrl is String &&
+                  rawUrl.trim().isNotEmpty
+              ? rawUrl.trim()
+              : current.avatarPath;
+      final nextOnline = profile.containsKey('isOnline')
+          ? profile['isOnline'] == true
+          : current.isOnline;
+      if (nextAvatar != current.avatarPath || nextOnline != current.isOnline) {
+        _conversations[conversationId] = current.copyWith(
+          avatarPath: nextAvatar,
+          isOnline: nextOnline,
+        );
+        notifyListeners();
+      }
+    } catch (_) {
+      // Best-effort lookup; keep existing state on failure.
+    }
+  }
+
+  ChatConversation _conversationFor(String conversationId) {
+    final conversation = _conversations[conversationId];
+    if (conversation == null) {
+      throw ArgumentError.value(
+        conversationId,
+        'conversationId',
+        'Conversation was not found.',
+      );
+    }
+    return conversation;
+  }
+
+  ChatMessage _addMessage({
+    required String conversationId,
+    required ChatMessageType type,
+    String? text,
+    String? imagePath,
+  }) {
+    final conversation = _conversationFor(conversationId);
+    final sentAt = DateTime.now();
+    final message = ChatMessage(
+      messageId:
+          'message-${sentAt.microsecondsSinceEpoch}-${_messageSequence++}',
+      conversationId: conversationId,
+      senderId: currentUserId,
+      type: type,
+      text: text,
+      imagePath: imagePath,
+      sentAt: sentAt,
+    );
+
+    _messages[conversationId]!.add(message);
+    _conversations[conversationId] = conversation.copyWith(
+      lastMessagePreview: type == ChatMessageType.image ? 'Photo' : text,
+      lastMessageAt: sentAt,
+      unreadCount: 0,
+    );
+    notifyListeners();
+    return message;
+  }
+}
